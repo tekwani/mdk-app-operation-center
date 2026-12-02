@@ -1,8 +1,9 @@
 name: Setup Node.js from .nvmrc
 description: >-
   Install the Node.js version the repo pins in `node-version-file` (.nvmrc),
-  falling back to lts/* with a warning when the file is missing, so a new LTS
-  never changes CI without a commit. `node-version` overrides both (e.g. a
+  so a new LTS never changes CI without a commit. A missing default .nvmrc
+  falls back to lts/* with a warning; an explicit `node-version-file` that is
+  missing fails. `node-version` overrides both (e.g. a
   version matrix). Outputs the installed major, which cache keys should carry
   instead of the version spec: `lts/*` stays the same string when LTS moves.
 
@@ -39,6 +40,7 @@ runs:
       shell: bash
       env:
         NODE_VERSION: ${{ inputs.node-version }}
+        EXPLICIT_VERSION_FILE: ${{ inputs.node-version-file }}
         NODE_VERSION_FILE: ${{ inputs.node-version-file || '.nvmrc' }}
       run: |
         set -euo pipefail
@@ -46,9 +48,13 @@ runs:
           echo "node-version=${NODE_VERSION}" >> "$GITHUB_OUTPUT"
         elif [ -s "$NODE_VERSION_FILE" ]; then
           echo "node-version-file=${NODE_VERSION_FILE}" >> "$GITHUB_OUTPUT"
+        elif [ -n "$EXPLICIT_VERSION_FILE" ]; then
+          # A path the caller named must exist: a typo should fail, not build on lts/*.
+          echo "::error::setup-node-version: node-version-file '${EXPLICIT_VERSION_FILE}' is missing or empty."
+          exit 1
         else
-          # A warning, not an error, on purpose: this action is copied into repos
-          # that may not pin Node yet, and those keep building on lts/*.
+          # Only the implicit .nvmrc default falls back, with a warning: this action is
+          # copied into repos that may not pin Node yet, and those keep building on lts/*.
           echo "::warning::setup-node-version: '${NODE_VERSION_FILE}' is missing or empty; falling back to lts/*."
           echo "node-version=lts/*" >> "$GITHUB_OUTPUT"
         fi

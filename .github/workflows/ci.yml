@@ -448,9 +448,9 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-  # The compat matrix runs on every PR into a release branch, and on PRs into main
+  # The compat job runs on every PR into a release branch, and on PRs into main
   # only when they change how the app installs: a manifest, lockfile, .npmrc,
-  # .nvmrc or this workflow.
+  # .nvmrc, the setup script, a composite action or this workflow.
   compat-scope:
     name: 🧬 Compat scope
     if: github.event_name == 'pull_request' && (github.base_ref == 'main' || startsWith(github.base_ref, 'release/'))
@@ -475,7 +475,7 @@ jobs:
             exit 0
           fi
           FILES=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate --jq '.[].filename')
-          if grep -qE '(^|/)package(-lock)?\.json$|(^|/)\.(npmrc|nvmrc)$|^\.github/workflows/ci\.yml$' <<<"$FILES"; then
+          if grep -qE '(^|/)package(-lock)?\.json$|(^|/)\.(npmrc|nvmrc)$|^\.github/workflows/ci\.yml$|^\.github/actions/|^scripts/setup\.sh$' <<<"$FILES"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -612,7 +612,7 @@ jobs:
             echo "| 🔎 Typecheck | $(ic "${R_TYPECHECK}") \`${R_TYPECHECK}\` |"
             echo "| 🧪 Test & coverage | $(ic "${R_TEST}") \`${R_TEST}\` |"
             echo "| 🏗️ Build & bundle | $(ic "${R_BUILD_DISPLAY}") \`${R_BUILD_DISPLAY}\` |"
-            # The matrix runs only on release-branch PRs and on main PRs that change how the app installs; otherwise it is skipped and not listed.
+            # The compat job runs only on release-branch PRs and on main PRs that change how the app installs; otherwise it is skipped and not listed.
             if [ "${R_COMPAT}" != "skipped" ]; then
               echo "| 🧬 Compat (bundled npm) | $(ic "${R_COMPAT}") \`${R_COMPAT}\` |"
             fi
