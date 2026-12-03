@@ -14,9 +14,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  NODE_VERSION: "lts/*"
-
 jobs:
   security_checks:
     name: 🔐 Security Checks
@@ -49,7 +46,6 @@ jobs:
           enabled: ${{ vars.ENABLE_APP_TOKEN != '' }}
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Restore dependencies
         uses: ./.github/actions/node-restore-cache
@@ -58,7 +54,6 @@ jobs:
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
           cache-key: ${{ needs.setup.outputs.cache-key }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Security audit
         env:
@@ -165,6 +160,15 @@ jobs:
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
 
+      # Lockfile bypass: key setup-node's npm cache on ui-src's lockfile.
+      - name: Setup runtime
+        if: steps.detect.outputs.has-package == 'true'
+        id: runtime
+        uses: ./.github/actions/setup-runtime
+        with:
+          package_manager: npm
+          cache_dependency_path: ${{ steps.detect.outputs.has-lockfile == 'true' && 'package-lock.json' || 'ui-src/package-lock.json' }}
+
       # App dependencies (the mdk CLI, ui-src, the dev stack's workers):
       # install them once here and cache them for every job, keyed on the
       # app's install inputs (the MDK version is pinned in the package files).
@@ -174,7 +178,8 @@ jobs:
         shell: bash
         env:
           INPUTS_HASH: ${{ hashFiles('package.json', 'scripts/setup.sh', 'ui-src/package.json', 'ui-src/package-lock.json', 'dev/package.json', 'dev/mock-site/package.json', 'dev/upstream/**') }}
-        run: echo "key=app-deps-${RUNNER_OS}-${NODE_VERSION}-${INPUTS_HASH:0:24}" >> "$GITHUB_OUTPUT"
+          NODE_MAJOR: ${{ steps.runtime.outputs.node_major }}
+        run: echo "key=app-deps-${RUNNER_OS}-node${NODE_MAJOR}-${INPUTS_HASH:0:24}" >> "$GITHUB_OUTPUT"
 
       - name: Install and cache the app dependencies
         if: steps.detect.outputs.has-package == 'true'
@@ -186,16 +191,6 @@ jobs:
           enabled: ${{ vars.ENABLE_APP_TOKEN != '' }}
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
-          node-version: ${{ env.NODE_VERSION }}
-
-      # Lockfile bypass: key setup-node's npm cache on ui-src's lockfile.
-      - name: Setup runtime
-        if: steps.detect.outputs.has-package == 'true'
-        uses: ./.github/actions/setup-runtime
-        with:
-          node_version: ${{ env.NODE_VERSION }}
-          package_manager: npm
-          cache_dependency_path: ${{ steps.detect.outputs.has-lockfile == 'true' && 'package-lock.json' || 'ui-src/package-lock.json' }}
 
       - name: Lockfile consistency check
         if: steps.detect.outputs.has-package == 'true'
@@ -218,8 +213,6 @@ jobs:
         if: steps.detect.outputs.has-package == 'true'
         id: setup-deps
         uses: ./.github/actions/node-setup-cache
-        with:
-          node-version: ${{ env.NODE_VERSION }}
 
   lint:
     name: ✨ Lint Code
@@ -243,7 +236,6 @@ jobs:
           enabled: ${{ vars.ENABLE_APP_TOKEN != '' }}
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Restore dependencies
         uses: ./.github/actions/node-restore-cache
@@ -252,7 +244,6 @@ jobs:
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
           cache-key: ${{ needs.setup.outputs.cache-key }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Run linting
         run: npm run lint --if-present
@@ -279,7 +270,6 @@ jobs:
           enabled: ${{ vars.ENABLE_APP_TOKEN != '' }}
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Restore dependencies
         uses: ./.github/actions/node-restore-cache
@@ -288,7 +278,6 @@ jobs:
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
           cache-key: ${{ needs.setup.outputs.cache-key }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Typecheck
         run: npm run typecheck --if-present
@@ -315,7 +304,6 @@ jobs:
           enabled: ${{ vars.ENABLE_APP_TOKEN != '' }}
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Restore dependencies
         uses: ./.github/actions/node-restore-cache
@@ -324,7 +312,6 @@ jobs:
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
           cache-key: ${{ needs.setup.outputs.cache-key }}
-          node-version: ${{ env.NODE_VERSION }}
 
       # `npm run x --if-present` exits 0 when x is missing, so `|| npm test`
       # would never run; pick the script explicitly instead.
@@ -418,7 +405,6 @@ jobs:
           enabled: ${{ vars.ENABLE_APP_TOKEN != '' }}
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Restore dependencies
         if: steps.build-gate.outputs.build-ran == 'true'
@@ -428,7 +414,6 @@ jobs:
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
           cache-key: ${{ needs.setup.outputs.cache-key }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Build and bundle size report
         if: steps.build-gate.outputs.build-ran == 'true'
@@ -463,11 +448,88 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
+  # The compat job runs on every PR into a release branch, and on PRs into main
+  # only when they change how the app installs: a manifest, lockfile, .npmrc,
+  # .nvmrc, the setup script, a composite action or this workflow.
+  compat-scope:
+    name: 🧬 Compat scope
+    if: github.event_name == 'pull_request' && (github.base_ref == 'main' || startsWith(github.base_ref, 'release/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - name: Decide whether to run
+        id: scope
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [[ "$BASE_REF" == release/* ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          FILES=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate --jq '.[].filename')
+          if grep -qE '(^|/)package(-lock)?\.json$|(^|/)\.(npmrc|nvmrc)$|^\.github/workflows/ci\.yml$|^\.github/actions/|^scripts/setup\.sh$' <<<"$FILES"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Compatibility on the Node we build and publish on (.nvmrc) with its bundled npm:
+  # a clean install, the tests and the build. It blocks CI Success.
+  compat:
+    name: 🧬 Compat (bundled npm)
+    if: needs.compat-scope.outputs.run == 'true' && needs.setup.outputs.has-package == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [setup, compat-scope]
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: ./.github/actions/setup-node-version
+
+      - name: Show the Node and npm under test
+        shell: bash
+        run: echo "node $(node --version), npm $(npm --version)"
+
+      - name: Configure git auth for private dependencies
+        uses: ./.github/actions/setup-git-credentials
+        with:
+          enabled: ${{ vars.ENABLE_APP_TOKEN != '' }}
+          app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
+
+      # No node_modules cache: the install under this npm is what the leg tests.
+      - name: Install dependencies
+        run: npm run setup
+
+      - name: Test
+        run: npm test --if-present
+
+      # The app has no root build script: its build is the UI bundle, then mdk validate.
+      - name: Build the UI
+        run: npm run build:ui
+
+      - name: mdk validate app
+        run: npm run validate
+
   summary:
     name: 📋 CI Summary
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [security_checks, setup, lint, typecheck, test, build]
+    needs: [security_checks, setup, lint, typecheck, test, build, compat]
     if: always() && !cancelled()
     permissions:
       contents: read
@@ -493,6 +555,7 @@ jobs:
           R_TYPECHECK: ${{ needs.typecheck.result }}
           R_TEST: ${{ needs.test.result }}
           R_BUILD: ${{ needs.build.result }}
+          R_COMPAT: ${{ needs.compat.result }}
           BUILD_RAN: ${{ needs.build.outputs.build-ran }}
           LOCKFILE_OUTCOME: ${{ needs.setup.outputs.lockfile-outcome }}
           REF_NAME: ${{ github.head_ref || github.ref_name }}
@@ -549,6 +612,10 @@ jobs:
             echo "| 🔎 Typecheck | $(ic "${R_TYPECHECK}") \`${R_TYPECHECK}\` |"
             echo "| 🧪 Test & coverage | $(ic "${R_TEST}") \`${R_TEST}\` |"
             echo "| 🏗️ Build & bundle | $(ic "${R_BUILD_DISPLAY}") \`${R_BUILD_DISPLAY}\` |"
+            # The compat job runs only on release-branch PRs and on main PRs that change how the app installs; otherwise it is skipped and not listed.
+            if [ "${R_COMPAT}" != "skipped" ]; then
+              echo "| 🧬 Compat (bundled npm) | $(ic "${R_COMPAT}") \`${R_COMPAT}\` |"
+            fi
             echo ""
             if [ "${BUILD_RAN}" = "true" ] && [ -f build.log ]; then
               echo "### 🏗️ Build output"
@@ -588,7 +655,6 @@ jobs:
           enabled: ${{ vars.ENABLE_APP_TOKEN != '' }}
           app-id: ${{ secrets.MININGOS_READ_APP_CLIENT_ID }}
           private-key: ${{ secrets.MININGOS_READ_APP_PRIVATE_KEY }}
-          node-version: ${{ env.NODE_VERSION }}
 
       - name: Format
         run: npm run fmt:check
@@ -624,7 +690,7 @@ jobs:
     name: CI Success
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [security_checks, setup, lint, typecheck, test, build, app]
+    needs: [security_checks, setup, lint, typecheck, test, build, app, compat-scope, compat]
     if: always()
     permissions:
       contents: read

@@ -26,8 +26,13 @@ inputs:
     required: false
     default: ''
   node-version:
-    description: Node.js version (e.g. lts/*).
-    required: true
+    description: Node.js version (e.g. lts/*). Overrides node-version-file.
+    required: false
+    default: ''
+  node-version-file:
+    description: File holding the Node.js version (.nvmrc when empty).
+    required: false
+    default: ''
 
 outputs:
   cache-hit:
@@ -52,9 +57,10 @@ runs:
         key: ${{ inputs.cache-key }}
 
     - name: Setup Node.js
-      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      uses: ./.github/actions/setup-node-version
       with:
         node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version-file }}
 
     # The vendor miner workers in dev/package.json install from GitHub.
     - name: Configure git auth for private dependencies
