@@ -7,6 +7,7 @@
     "dev": "vite build --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "gen:routes": "node scripts/gen-route-table.ts",
     "gen:routes:check": "node scripts/gen-route-table.ts --check"
   },
