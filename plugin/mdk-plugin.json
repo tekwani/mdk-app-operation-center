@@ -1,6 +1,7 @@
 {
+  "routeTableVersion": "1",
   "name": "@tetherto/mdk-app-operation-center",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Operation Center Lite routes: site summary, containers, history, power meters, miners and power commands.",
   "routes": [
     {
@@ -13,6 +14,7 @@
         "path": "/api/config",
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -58,6 +60,7 @@
         "path": "/api/site/summary",
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -125,6 +128,7 @@
         "path": "/api/containers",
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -376,6 +380,7 @@
         ],
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -593,12 +598,15 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "ERR_CONTAINER_NOT_FOUND: no container with this id"
           }
         }
       },
-      "errors": {
-        "ERR_CONTAINER_NOT_FOUND": "404: no container with this id"
-      }
+      "errors": [
+        "ERR_CONTAINER_NOT_FOUND"
+      ]
     },
     {
       "id": "op-centre-lite.history",
@@ -685,6 +693,7 @@
         ],
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -798,14 +807,17 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "ERR_HISTORY_WINDOW_INCOMPLETE: only one of `start` and `end` was given; ERR_HISTORY_WINDOW_INVALID: `start` is after `end`; ERR_HISTORY_WINDOW_TOO_LARGE: `start` to `end` spans more than 1000 buckets of `interval`"
           }
         }
       },
-      "errors": {
-        "ERR_HISTORY_WINDOW_INCOMPLETE": "400: only one of `start` and `end` was given",
-        "ERR_HISTORY_WINDOW_INVALID": "400: `start` is after `end`",
-        "ERR_HISTORY_WINDOW_TOO_LARGE": "400: `start` to `end` spans more than 1000 buckets of `interval`"
-      }
+      "errors": [
+        "ERR_HISTORY_WINDOW_INCOMPLETE",
+        "ERR_HISTORY_WINDOW_INVALID",
+        "ERR_HISTORY_WINDOW_TOO_LARGE"
+      ]
     },
     {
       "id": "op-centre-lite.power-meters",
@@ -817,6 +829,7 @@
         "path": "/api/power-meters",
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -934,6 +947,7 @@
         ],
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -1112,17 +1126,27 @@
         ],
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/octet-stream": {}
             }
+          },
+          "404": {
+            "description": "ERR_MINER_NOT_FOUND: no miner with this id"
+          },
+          "501": {
+            "description": "ERR_LOGS_UNSUPPORTED: this miner's worker has no `downloadLogs` command"
+          },
+          "502": {
+            "description": "ERR_LOGS_FAILED: the worker did not produce the archive"
           }
         }
       },
-      "errors": {
-        "ERR_MINER_NOT_FOUND": "404: no miner with this id",
-        "ERR_LOGS_UNSUPPORTED": "501: this miner's worker has no `downloadLogs` command",
-        "ERR_LOGS_FAILED": "502: the worker did not produce the archive"
-      }
+      "errors": [
+        "ERR_MINER_NOT_FOUND",
+        "ERR_LOGS_UNSUPPORTED",
+        "ERR_LOGS_FAILED"
+      ]
     },
     {
       "id": "op-centre-lite.power-mode",
@@ -1190,6 +1214,7 @@
         },
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -1211,12 +1236,15 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "ERR_COMMANDS_DISABLED: commands are off on this site (hosted demo)"
           }
         }
       },
-      "errors": {
-        "ERR_COMMANDS_DISABLED": "403: commands are off on this site (hosted demo)"
-      }
+      "errors": [
+        "ERR_COMMANDS_DISABLED"
+      ]
     },
     {
       "id": "op-centre-lite.power-pct",
@@ -1280,6 +1308,7 @@
         },
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -1301,12 +1330,15 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "ERR_COMMANDS_DISABLED: commands are off on this site (hosted demo)"
           }
         }
       },
-      "errors": {
-        "ERR_COMMANDS_DISABLED": "403: commands are off on this site (hosted demo)"
-      }
+      "errors": [
+        "ERR_COMMANDS_DISABLED"
+      ]
     }
   ]
 }

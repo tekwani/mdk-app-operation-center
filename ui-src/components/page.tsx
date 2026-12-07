@@ -1,8 +1,6 @@
 import { Typography } from "@tetherto/mdk-react-devkit";
 import type { ReactNode } from "react";
 
-import { SiteStatsStrip } from "../features/site-summary/site-stats-strip";
-import { useSiteSummary } from "../features/site-summary/use-site-summary";
 import { DownloadAppButton, HostedDemoBanner } from "./hosted-demo-banner";
 
 type PageProps = {
@@ -22,10 +20,16 @@ type PageProps = {
 };
 
 /**
- * The frame every Operation Center Lite page renders in: the site stats strip,
- * then the page title and its actions, then the hosted demo's notice when
- * commands are off (with "Download the App" beside the title). The stats live here, not in the dashboard header, because an app
- * cannot add to the host dashboard's header.
+ * The frame every Operation Center Lite page renders in: the page title and
+ * its actions, then the hosted demo's notice when commands are off (with
+ * "Download the App" beside the title).
+ *
+ * The site stats are not here. They are the dashboard header's middle slot
+ * (`header` in index.tsx), which is where they belong and where every MDK
+ * dashboard already puts its own: they describe the site, not this page, and
+ * repeating them above each page's title read as a second, misplaced header.
+ * The slot is new in MDK 0.15; before it, an app could not reach the header,
+ * which is why they were drawn here.
  */
 export const Page = ({
   title,
@@ -35,15 +39,12 @@ export const Page = ({
   demoNotice = "header",
   children,
 }: PageProps) => {
-  const summary = useSiteSummary();
-
   return (
     <section
       className={
         className === undefined ? "op-centre-lite-page" : `op-centre-lite-page ${className}`
       }
     >
-      <SiteStatsStrip view={summary} />
       <header className="op-centre-lite-page__header">
         <div>
           <Typography variant="heading1">{title}</Typography>

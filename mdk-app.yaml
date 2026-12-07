@@ -1,7 +1,7 @@
 # The app manifest `mdk run` reads; plugin/mdk-plugin.json holds the route table
 # (generated from ui-src/api/route-table.ts: npm run gen:routes).
 id: io.tether.opcentrelite
-version: 0.14.0
+version: 0.15.0
 displayName: "Operation Center Lite"
 description: "Single-site operations: site overview, efficiency, explorer, container detail and power commands."
 # Kernel access the app's service account needs: list the workers to find the

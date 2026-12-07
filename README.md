@@ -122,7 +122,7 @@ Node 24 or later. The [Quick start](#quick-start) above is the short version; th
 - `ui-src/`: `@tetherto/mdk-ui-foundation`, `-react-adapter` and `-react-devkit`, and the UI toolchain.
 - `dev/`: the app, the vendor miner workers and the simulated meter the dev stack runs, plus the `mock/server.js` adapters from `dev/upstream/`. `dev/mock-site/` links the app alone.
 
-The app builds against MDK 0.13.1, where every app route is authenticated and authorized by `spec.rbac` and the app runtime hands the plugin its Kernel client. The version is pinned exactly in `package.json` and `ui-src/package.json`; bump them together, then `npm run setup`.
+The app builds against MDK 0.15.0, where every app route is authenticated and authorized by `spec.rbac` and the app runtime hands the plugin its Kernel client. The version is pinned exactly in `package.json` and `ui-src/package.json`; bump them together, then `npm run setup`.
 
 Set `NPM="sfw npm"` (or any wrapper) if your environment requires one.
 

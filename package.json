@@ -1,6 +1,6 @@
 {
   "name": "@tetherto/mdk-app-operation-center",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Operation Center: a single-site operations app for MDK (Gateway plugin + dashboard UI).",
   "keywords": [
     "mdk",
@@ -38,8 +38,8 @@
     "hyperbee": "^2.27.3"
   },
   "devDependencies": {
-    "@tetherto/mdk-app-runtime": "0.14.0",
-    "@tetherto/mdk-cli": "0.14.0"
+    "@tetherto/mdk-app-runtime": "0.15.0",
+    "@tetherto/mdk-cli": "0.15.0"
   },
   "engines": {
     "node": ">=24"

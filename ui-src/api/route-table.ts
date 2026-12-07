@@ -45,8 +45,15 @@ type RouteBase = {
   query?: z.ZodObject;
   body?: z.ZodType;
   /** Error codes the route can return, besides Gateway validation errors. */
-  errors?: Record<string, string>;
+  errors?: Record<string, RouteError>;
 };
+
+/**
+ * One application error: the HTTP status it answers with and what it means.
+ * The manifest lists the codes in `errors` and describes each status under
+ * `http.responses`, the shape MDK's route-table schema (0.15.0) checks.
+ */
+type RouteError = { status: number; description: string };
 
 /** A JSON route: the controller returns the body, parsed with `response`. */
 type JsonRoute = RouteBase & { stream?: undefined; response: z.ZodType };
@@ -60,7 +67,10 @@ type StreamRoute = RouteBase & { stream: true; contentType: string; response?: u
 export type RouteDefinition = JsonRoute | StreamRoute;
 
 const COMMAND_ERRORS = {
-  ERR_COMMANDS_DISABLED: "403: commands are off on this site (hosted demo)",
+  ERR_COMMANDS_DISABLED: {
+    status: 403,
+    description: "commands are off on this site (hosted demo)",
+  },
 };
 
 export const ROUTE_TABLE: RouteDefinition[] = [
@@ -100,7 +110,7 @@ export const ROUTE_TABLE: RouteDefinition[] = [
     description: "The socket grid of one container, with the miner in each socket.",
     pathParams: z.object({ id: z.string() }),
     response: containerLayoutSchema,
-    errors: { ERR_CONTAINER_NOT_FOUND: "404: no container with this id" },
+    errors: { ERR_CONTAINER_NOT_FOUND: { status: 404, description: "no container with this id" } },
   },
   {
     id: "op-centre-lite.history",
@@ -114,9 +124,15 @@ export const ROUTE_TABLE: RouteDefinition[] = [
     query: historyRequestSchema,
     response: historySchema,
     errors: {
-      ERR_HISTORY_WINDOW_INCOMPLETE: "400: only one of `start` and `end` was given",
-      ERR_HISTORY_WINDOW_INVALID: "400: `start` is after `end`",
-      ERR_HISTORY_WINDOW_TOO_LARGE: `400: \`start\` to \`end\` spans more than ${HISTORY_MAX_POINTS} buckets of \`interval\``,
+      ERR_HISTORY_WINDOW_INCOMPLETE: {
+        status: 400,
+        description: "only one of `start` and `end` was given",
+      },
+      ERR_HISTORY_WINDOW_INVALID: { status: 400, description: "`start` is after `end`" },
+      ERR_HISTORY_WINDOW_TOO_LARGE: {
+        status: 400,
+        description: `\`start\` to \`end\` spans more than ${HISTORY_MAX_POINTS} buckets of \`interval\``,
+      },
     },
   },
   {
@@ -150,9 +166,12 @@ export const ROUTE_TABLE: RouteDefinition[] = [
     stream: true,
     contentType: MINER_LOGS_CONTENT_TYPE,
     errors: {
-      ERR_MINER_NOT_FOUND: "404: no miner with this id",
-      ERR_LOGS_UNSUPPORTED: "501: this miner's worker has no `downloadLogs` command",
-      ERR_LOGS_FAILED: "502: the worker did not produce the archive",
+      ERR_MINER_NOT_FOUND: { status: 404, description: "no miner with this id" },
+      ERR_LOGS_UNSUPPORTED: {
+        status: 501,
+        description: "this miner's worker has no `downloadLogs` command",
+      },
+      ERR_LOGS_FAILED: { status: 502, description: "the worker did not produce the archive" },
     },
   },
   {
@@ -197,8 +216,25 @@ const parametersOf = (location: "path" | "query", schema: z.ZodObject | undefine
   });
 };
 
+/**
+ * One response per error status, describing every code that answers with it,
+ * e.g. `{ 404: { description: "ERR_MINER_NOT_FOUND: no miner with this id" } }`.
+ */
+const errorResponsesOf = (errors: Record<string, RouteError> | undefined) => {
+  const byStatus = new Map<number, string[]>();
+  for (const [code, { status, description }] of Object.entries(errors ?? {})) {
+    byStatus.set(status, [...(byStatus.get(status) ?? []), `${code}: ${description}`]);
+  }
+  return Object.fromEntries(
+    [...byStatus].map(([status, lines]) => [status, { description: lines.join("; ") }]),
+  );
+};
+
 /** The route table in the mdk-plugin.json format. */
 export const toPluginManifest = (meta: { name: string; version: string; description: string }) => ({
+  // Holds the table to MDK's OpenAPI-shaped route-table rules as errors, so
+  // `mdk validate app` fails on a schema finding instead of warning.
+  routeTableVersion: "1",
   ...meta,
   routes: ROUTE_TABLE.map((route) => {
     const parameters = [
@@ -213,13 +249,14 @@ export const toPluginManifest = (meta: { name: string; version: string; descript
         content: { "application/json": { schema: jsonSchema(route.body) } },
       };
     }
-    if (route.stream === true) {
-      http.responses = { 200: { content: { [route.contentType]: {} } } };
-    } else {
-      http.responses = {
-        200: { content: { "application/json": { schema: jsonSchema(route.response) } } },
-      };
-    }
+    const ok =
+      route.stream === true
+        ? { description: "OK", content: { [route.contentType]: {} } }
+        : {
+            description: "OK",
+            content: { "application/json": { schema: jsonSchema(route.response) } },
+          };
+    http.responses = { 200: ok, ...errorResponsesOf(route.errors) };
 
     const entry: Record<string, unknown> = {
       id: route.id,
@@ -230,7 +267,7 @@ export const toPluginManifest = (meta: { name: string; version: string; descript
     if (route.auth === true) entry.auth = true;
     if (route.stream === true) entry.stream = true;
     entry.http = http;
-    if (route.errors !== undefined) entry.errors = route.errors;
+    if (route.errors !== undefined) entry.errors = Object.keys(route.errors);
     return entry;
   }),
 });

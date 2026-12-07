@@ -38,20 +38,6 @@
   border-bottom: 1px solid var(--mdk-color-white-12);
 }
 
-/*
- * No pool-side readings (site-stats-strip.tsx). The miners box keeps its second
- * row's online / total and drops the pool count after them; the hashrate box's
- * second row is the pool reading alone.
- * These selectors follow the child order of HeaderMinersBox / HeaderHashrateBox
- * in @tetherto/mdk-react-devkit 0.13.0; recheck them on a devkit bump. The devkit
- * should make the pool row optional (MDK friction ticket "Header boxes always
- * render the Pool row"), after which this block goes.
- */
-.op-centre-lite-miners-box--no-pool .mdk-header-stat-box__row:nth-child(2) > :nth-child(n + 3),
-.op-centre-lite-hashrate-box--no-pool .mdk-header-stat-box__row:nth-child(2) {
-  display: none;
-}
-
 .op-centre-lite-page__header {
   display: flex;
   align-items: flex-start;
